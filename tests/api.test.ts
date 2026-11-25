@@ -208,6 +208,16 @@ describe("public chat", () => {
     expect(r.status).toBe(500);
     expect(JSON.stringify(r.body)).not.toContain("sk-ant");
   });
+  it("keeps the session when the AI fails, so a retry continues the same conversation", async () => {
+    create.mockRejectedValueOnce(new Error("overloaded"));
+    const m = msg();
+    const failed = await post(m);
+    expect(failed.status).toBe(500);
+    const cookie = failed.headers.get("set-cookie")!.split(";")[0]!;
+    expect((await post(m, { cookie })).status).toBe(200);
+    const r = await read(await chat.GET(req(`/api/chat?business=${b.slug}`, { headers: { cookie } }), none));
+    expect(r.body.data.messages.map((x: { role: string }) => x.role)).toEqual(["user", "assistant"]);
+  });
   it("rate limits by trusted client address, ignoring spoofed hops", async () => {
     const ip = randomUUID();
     const statuses: number[] = [];

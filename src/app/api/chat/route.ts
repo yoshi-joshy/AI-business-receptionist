@@ -1,5 +1,5 @@
 import { after, type NextRequest, type NextResponse } from "next/server";
-import { body, ok, route } from "@/lib/api";
+import { body, fail, ok, route } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { adminClient } from "@/lib/supabase/admin";
@@ -45,7 +45,13 @@ export const POST = route(async (req) => {
   const token = tokenFrom(req) ?? newSessionToken();
   // Notifications go out after the reply; failures stay queued and never affect the customer.
   after(dispatchQuietly);
-  const res: NextResponse = ok({ messages: await handleMessage(adminClient(), business, token, input) });
+  let res: NextResponse;
+  try {
+    res = ok({ messages: await handleMessage(adminClient(), business, token, input) });
+  } catch (e) {
+    // Keep the session even when the reply fails, so a retry continues this conversation.
+    res = fail(e, { path: "/api/chat" });
+  }
   res.cookies.set(CHAT_COOKIE, token, cookieOptions);
   return res;
 });

@@ -72,7 +72,7 @@ export function Shell({ business, slug, user, role, counts, children }: Props) {
             })}
           </nav>
           <div className="mx-2.5 mb-2.5 rounded-md border border-line p-2.5">
-            <p className="px-1 text-xs font-medium text-ink-2">Customer chat</p>
+            <div className="flex justify-between px-1 text-xs"><span className="font-medium text-ink-2">Customer chat</span><a href={`/b/${slug}`} target="_blank" rel="noreferrer" className="text-brand hover:underline">View website</a></div>
             <div className="mt-2 flex gap-1.5">
               <a href={`/chat/${slug}`} target="_blank" rel="noreferrer" className="btn btn-sm btn-secondary flex-1"><ExternalLink size={13} aria-hidden /> Open</a>
               <button onClick={copy} className="btn btn-sm btn-secondary flex-1">{copied ? <Check size={13} aria-hidden /> : <Link2 size={13} aria-hidden />} {copied ? "Copied" : "Copy"}</button>

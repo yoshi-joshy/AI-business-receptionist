@@ -2,16 +2,16 @@ import { MapPin, Phone } from "lucide-react";
 import { priceLabel, telHref } from "@/lib/utils/format";
 import { openingHours } from "@/lib/utils/hours";
 import { welcome } from "@/services/ai/prompt";
-import { publicServices } from "@/services/business";
+import { publicBusiness, publicServices } from "@/services/business";
 import type { Business } from "@/types";
 import { Chat } from "./Chat";
 
 export async function ChatScreen({ business: b }: { business: Business }) {
-  const services = await publicServices(b.id);
+  const [services, main] = await Promise.all([publicServices(b.id), publicBusiness()]);
   const hours = openingHours(b);
   return (
-    <Chat slug={b.slug} name={b.name} phone={b.phone} welcome={welcome(b.name)}
-      suggestions={["What services do you offer?", ...services.slice(0, 2).map((s) => `I need help with ${s.name.toLowerCase()}`), "When are you available?"]}
+    <Chat slug={b.slug} home={main?.id === b.id ? "/" : `/b/${b.slug}`} email={b.email} name={b.name} phone={b.phone} welcome={welcome(b.name)}
+      suggestions={["What services do you offer?", ...services.slice(0, 2).map((s) => `I need help with ${s.name}`), "When are you available?"]}
       aside={
         <aside aria-label="Business details" className="card hidden w-72 shrink-0 self-start overflow-y-auto p-5 text-sm lg:block lg:max-h-full">
           <p className="flex items-center gap-2 font-medium"><span aria-hidden className={`size-2 rounded-full ${hours.open ? "bg-emerald-600" : "bg-ink-3/50"}`} /> {hours.status}</p>

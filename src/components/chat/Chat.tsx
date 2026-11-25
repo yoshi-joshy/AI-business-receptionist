@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, ArrowDown, CalendarCheck, CheckCircle2, Phone, RotateCcw, SendHorizontal } from "lucide-react";
+import { AlertCircle, ArrowDown, CalendarCheck, CheckCircle2, Clock, Home, LayoutDashboard, Mail, Menu, Phone, RotateCcw, SendHorizontal, Wrench } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/Feedback";
 import { api, ApiError, messageOf } from "@/lib/client-api";
@@ -14,12 +15,15 @@ interface Props {
   slug: string;
   name: string;
   phone: string | null;
+  email: string | null;
+  /** Where "back" leads: this business's home page. */
+  home: string;
   welcome: string;
   suggestions: string[];
   aside?: React.ReactNode;
 }
 
-export function Chat({ slug, name, phone, welcome, suggestions, aside }: Props) {
+export function Chat({ slug, name, phone, email, home, welcome, suggestions, aside }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -95,21 +99,23 @@ export function Chat({ slug, name, phone, welcome, suggestions, aside }: Props) 
     } catch (e) { setError(messageOf(e)); }
   }
 
+  const newChat = () => (messages.length ? setConfirming(true) : input.current?.focus());
   const last = messages.at(-1);
   const idle = !sending && !loading && !error;
   return (
     <div className="mx-auto flex h-dvh max-w-6xl lg:gap-6 lg:p-6">
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-panel lg:rounded-[10px] lg:border lg:border-line lg:shadow-raise">
-        <header className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
-          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{initials(name)}</span>
+        <header className="flex items-center gap-2 border-b border-line px-3 py-3 sm:gap-3 sm:px-5">
+          <Link href={home} aria-label={`Back to ${name} home`} className="btn btn-primary px-2.5 sm:px-3"><Home size={16} aria-hidden /> Home</Link>
+          <Link href={home} tabIndex={-1} aria-hidden className="hidden size-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white sm:grid">{initials(name)}</Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-semibold tracking-tight">{name}</h1>
             <p className="text-xs text-ink-3">AI receptionist</p>
           </div>
-          {phone && <a href={telHref(phone)} aria-label={`Call ${phone}`} className="btn btn-secondary btn-icon lg:hidden"><Phone size={15} aria-hidden /></a>}
-          <button type="button" onClick={() => (messages.length ? setConfirming(true) : input.current?.focus())} disabled={sending || loading} aria-label="Start a new conversation" className="btn btn-ghost">
-            <RotateCcw size={15} aria-hidden /> <span className="hidden sm:inline">New chat</span>
-          </button>
+          {phone && <a href={telHref(phone)} aria-label={`Call ${phone}`} className="btn btn-secondary btn-icon hidden sm:inline-flex lg:hidden"><Phone size={15} aria-hidden /></a>}
+          <Link href="/dashboard" aria-label="Go to dashboard" className="btn btn-secondary px-2.5 sm:px-3"><LayoutDashboard size={16} aria-hidden /><span className="hidden sm:inline">Dashboard</span></Link>
+          <button type="button" onClick={newChat} disabled={sending || loading} aria-label="Start a new conversation" className="btn btn-ghost hidden sm:inline-flex"><RotateCcw size={15} aria-hidden /> New chat</button>
+          <ChatMenu home={home} phone={phone} email={email} onNew={newChat} busy={sending || loading} />
         </header>
 
         <div className="relative min-h-0 flex-1">
@@ -161,6 +167,39 @@ export function Chat({ slug, name, phone, welcome, suggestions, aside }: Props) 
       </main>
       {aside}
       {confirming && <ConfirmDialog title="Start a new chat?" body="This conversation will be cleared from your screen. Enquiries and appointments you have already made are kept." confirm="Start new chat" onConfirm={restart} onClose={() => setConfirming(false)} />}
+    </div>
+  );
+}
+
+interface MenuProps { home: string; phone: string | null; email: string | null; onNew: () => void; busy: boolean }
+function ChatMenu({ home, phone, email, onNew, busy }: MenuProps) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const row = "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm hover:bg-sunken disabled:opacity-50";
+  return (
+    <div ref={box} className="relative">
+      <button ref={trigger} type="button" aria-label="Menu" aria-expanded={open} aria-controls="chat-menu" onClick={() => setOpen(!open)} className="btn btn-secondary btn-icon"><Menu size={17} aria-hidden /></button>
+      {open && (
+        <nav id="chat-menu" aria-label="Chat menu" className="absolute top-full right-0 z-30 mt-2 w-56 rounded-[10px] border border-line bg-white p-1.5 shadow-float">
+          <Link className={row} href={home}><Home size={16} aria-hidden /> Home</Link>
+          <Link className={row} href="/dashboard"><LayoutDashboard size={16} aria-hidden /> Dashboard</Link>
+          <Link className={row} href={`${home}#services`}><Wrench size={16} aria-hidden /> Services and prices</Link>
+          <Link className={row} href={`${home}#hours`}><Clock size={16} aria-hidden /> Opening hours</Link>
+          <div className="my-1.5 border-t border-line" />
+          {phone && <a className={row} href={telHref(phone)}><Phone size={16} aria-hidden /> Call {phone}</a>}
+          {email && <a className={row} href={`mailto:${email}`}><Mail size={16} aria-hidden /> Email us</a>}
+          <button className={row} disabled={busy} onClick={() => { setOpen(false); onNew(); }}><RotateCcw size={16} aria-hidden /> Start a new chat</button>
+        </nav>
+      )}
     </div>
   );
 }
