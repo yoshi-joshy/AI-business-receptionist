@@ -67,7 +67,7 @@ If port 3000 is taken, run `npm run dev -- -p 3100` and set `NEXT_PUBLIC_APP_URL
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | for email | Otherwise emails are recorded as skipped |
 | `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` | for n8n | Secret must be 24+ characters |
 | `NEXT_PUBLIC_APP_URL` | production | Public origin; used for CSRF checks and email links |
-| `DEFAULT_BUSINESS_SLUG` | no | Business at `/` and `/chat`; optional when there is only one |
+| `DEFAULT_BUSINESS_SLUG` | no | Business shown at `/` and `/chat`. If blank, the first business created is used. Every business also has its own page at `/b/<slug>` |
 | `CRON_SECRET` | no | 24+ characters; enables `GET /api/cron/outbox` |
 | `TRUSTED_PROXY_COUNT` | no | Proxies that append to `X-Forwarded-For`. Default 1 (Vercel, one nginx). Set correctly, or rate limits can be bypassed or shared |
 

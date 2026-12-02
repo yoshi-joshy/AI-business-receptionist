@@ -50,7 +50,7 @@ export async function updateSettings(db: Db, businessId: string, input: Settings
   return data;
 }
 
-/** Resolves the public chat's business. Without a slug: the configured default, or the only business. */
+/** Resolves the public business. Without a slug: DEFAULT_BUSINESS_SLUG, else the first business created. */
 export const publicBusiness = cache(async (slug?: string): Promise<Business | null> => {
   const db = adminClient();
   const wanted = slug ?? env().DEFAULT_BUSINESS_SLUG;
@@ -60,9 +60,10 @@ export const publicBusiness = cache(async (slug?: string): Promise<Business | nu
     if (error) throw fromDb(error);
     return data;
   }
-  const { data, error } = await db.from("businesses").select("*").limit(2);
+  // No default configured: the first business set up on this installation is the main one.
+  const { data, error } = await db.from("businesses").select("*").order("created_at").order("id").limit(1).maybeSingle();
   if (error) throw fromDb(error);
-  return data.length === 1 ? data[0]! : null;
+  return data;
 });
 
 /** Active services for public pages, where there is no signed-in user. */
