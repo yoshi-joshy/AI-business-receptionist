@@ -71,11 +71,9 @@ export async function findSlots(db: Db, business: Business, q: { serviceId: stri
 
 /** The first free time on each of the next few open days, for the public home page. */
 export async function nextOpenings(db: Db, business: Business, minutes: number, days = 3): Promise<Slot[]> {
-  const out: Slot[] = [];
   const today = DateTime.now().setZone(business.timezone);
-  for (let i = 0; i < 10 && out.length < days; i++) {
-    const [first] = await slotsOn(db, business, today.plus({ days: i }).toISODate()!, minutes);
-    if (first) out.push(first);
-  }
-  return out;
+  const perDay = await Promise.all(
+    Array.from({ length: 10 }, (_, i) => slotsOn(db, business, today.plus({ days: i }).toISODate()!, minutes)),
+  );
+  return perDay.flatMap((slots) => slots.slice(0, 1)).slice(0, days);
 }

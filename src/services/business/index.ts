@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { z } from "zod";
 import { env } from "@/lib/env";
 import { AppError, fromDb, notFound } from "@/lib/errors";
@@ -50,7 +51,7 @@ export async function updateSettings(db: Db, businessId: string, input: Settings
 }
 
 /** Resolves the public chat's business. Without a slug: the configured default, or the only business. */
-export async function publicBusiness(slug?: string): Promise<Business | null> {
+export const publicBusiness = cache(async (slug?: string): Promise<Business | null> => {
   const db = adminClient();
   const wanted = slug ?? env().DEFAULT_BUSINESS_SLUG;
   if (wanted) {
@@ -62,7 +63,7 @@ export async function publicBusiness(slug?: string): Promise<Business | null> {
   const { data, error } = await db.from("businesses").select("*").limit(2);
   if (error) throw fromDb(error);
   return data.length === 1 ? data[0]! : null;
-}
+});
 
 /** Active services for public pages, where there is no signed-in user. */
 export const publicServices = (businessId: string) => listActiveServices(adminClient(), businessId);

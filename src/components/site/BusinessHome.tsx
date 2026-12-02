@@ -1,11 +1,12 @@
 import { CalendarCheck, Clock, Mail, MapPin, MessageSquareText, Phone, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { AskButton, OpeningButton, Starter } from "@/components/chat/Starter";
 import { durationLabel, initials, priceLabel, telHref } from "@/lib/utils/format";
 import { openingHours } from "@/lib/utils/hours";
 import { inZone } from "@/lib/utils/time";
 import { publicOpenings, publicServices } from "@/services/business";
-import type { Business } from "@/types";
+import type { Business, Service } from "@/types";
 
 const STEPS = [
   { icon: MessageSquareText, title: "Tell us the problem", text: "Chat any time. Our AI receptionist asks a couple of quick questions about the job." },
@@ -15,7 +16,6 @@ const STEPS = [
 
 export async function BusinessHome({ business: b }: { business: Business }) {
   const services = await publicServices(b.id);
-  const openings = await publicOpenings(b, services);
   const hours = openingHours(b);
   return (
     <>
@@ -43,18 +43,7 @@ export async function BusinessHome({ business: b }: { business: Business }) {
               {b.description && <p className="mt-5 max-w-xl text-lg text-white/80">{b.description}</p>}
               <div className="mt-8"><Starter slug={b.slug} suggestions={[...services.slice(0, 2).map((s) => s.name), "Ask about prices"]} /></div>
             </div>
-            {openings.length > 0 && (
-              <div>
-                <h2 className="font-semibold">Next free times</h2>
-                <ul className="mt-4 space-y-2">
-                  {openings.map((o) => {
-                    const t = inZone(o.start, b.timezone);
-                    return <li key={o.start}><OpeningButton slug={b.slug} day={t.toFormat("cccc d LLL")} time={t.toFormat("h:mm a")} /></li>;
-                  })}
-                </ul>
-                <p className="mt-3 text-sm text-white/70">Other times are available in chat.</p>
-              </div>
-            )}
+            <Suspense fallback={<OpeningsSkeleton />}><NextOpenings business={b} services={services} /></Suspense>
           </div>
         </section>
 
@@ -110,3 +99,29 @@ export async function BusinessHome({ business: b }: { business: Business }) {
 }
 
 const Dot = ({ open }: { open: boolean }) => <span aria-hidden className={`size-2 rounded-full ${open ? "bg-emerald-600" : "bg-ink-3/50"}`} />;
+
+async function NextOpenings({ business: b, services }: { business: Business; services: Service[] }) {
+  const openings = await publicOpenings(b, services);
+  if (!openings.length) return null;
+  return (
+    <div>
+      <h2 className="font-semibold">Next free times</h2>
+      <ul className="mt-4 space-y-2">
+        {openings.map((o) => {
+          const t = inZone(o.start, b.timezone);
+          return <li key={o.start}><OpeningButton slug={b.slug} day={t.toFormat("cccc d LLL")} time={t.toFormat("h:mm a")} /></li>;
+        })}
+      </ul>
+      <p className="mt-3 text-sm text-white/70">Other times are available in chat.</p>
+    </div>
+  );
+}
+
+function OpeningsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading free times">
+      <div className="h-5 w-32 animate-pulse rounded bg-white/15 motion-reduce:animate-none" />
+      <div className="mt-4 space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-md bg-white/10 motion-reduce:animate-none" />)}</div>
+    </div>
+  );
+}
